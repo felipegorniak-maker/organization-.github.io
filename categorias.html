@@ -161,36 +161,38 @@
         async function carregarCategorias() {
             const tbody = document.getElementById('tabelaCategoriasBody');
             tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> A carregar...</td></tr>`;
-
+        
             try {
                 const snapshot = await db.collection("financeiro_categorias").orderBy('nome').get();
                 let html = '';
                 let contador = 0;
-
+        
+                const podeEscrever = (typeof devePermitirEscrita === 'function') ? devePermitirEscrita() : false;
+        
                 snapshot.forEach(docSnap => {
                     contador++;
                     const cat = docSnap.data();
                     const id = docSnap.id;
                     const isReceita = cat.tipo === 'RECEITA';
-
+        
                     const catJSON = encodeURIComponent(JSON.stringify(cat));
-                    const colunaAcoes = devePermitirEscrita() ? `
+                    const colunaAcoes = podeEscrever ? `
                         <div class="flex items-center justify-center gap-1">
                             <button onclick='abrirModalCat("${id}", decodeURIComponent("${catJSON}"))' title="Editar Categoria" class="text-slate-400 hover:text-purple-600 p-1 transition"><i class="fa-solid fa-pen"></i></button>
                             <button onclick="excluirCategoria('${id}')" title="Excluir Categoria" class="text-slate-400 hover:text-rose-600 p-1 transition"><i class="fa-solid fa-trash-can"></i></button>
                         </div>` : `<span class="text-slate-300">-</span>`;
-
+        
                     html += `
                         <tr class="hover:bg-slate-50 transition">
-                            <td class="p-3 font-semibold text-slate-700">${cat.nome}</td>
+                            <td class="p-3 font-semibold text-slate-700">${cat.nome || ''}</td>
                             <td class="p-3">
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isReceita ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${cat.tipo}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isReceita ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${cat.tipo || ''}</span>
                             </td>
                             <td class="p-3 text-center">${colunaAcoes}</td>
                         </tr>
                     `;
                 });
-
+        
                 if (contador === 0) {
                     tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400">Nenhuma categoria customizada cadastrada.</td></tr>`;
                 } else {
@@ -198,7 +200,7 @@
                 }
             } catch (error) {
                 console.error("Erro ao carregar categorias:", error);
-                tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-rose-500">Erro ao carregar do Firebase.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-rose-500">Erro ao carregar do Firebase: ${error.message}</td></tr>`;
             }
         }
 
@@ -272,8 +274,14 @@
             }
         }
 
-        window.onload = () => {
-            carregarCategorias();
+       window.onload = () => {
+            if (firebase.auth) {
+                firebase.auth().onAuthStateChanged(() => {
+                    carregarCategorias();
+                });
+            } else {
+                carregarCategorias();
+            }
         };
     </script>
 </body>
