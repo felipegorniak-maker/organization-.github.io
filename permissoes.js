@@ -1,6 +1,16 @@
 // Recupera o perfil guardado na sessão (se não houver, assume SOCIO por segurança)
 const perfilApolo = sessionStorage.getItem('perfilApolo') || 'SOCIO';
 
+// Garante que o SDK de autenticação do Firebase esteja carregado na página
+(function garantirFirebaseAuthScript() {
+    if (!document.querySelector('script[src*="firebase-auth.js"]')) {
+        const scriptAuth = document.createElement('script');
+        scriptAuth.src = 'https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js';
+        scriptAuth.async = false;
+        document.head.appendChild(scriptAuth);
+    }
+})();
+
 // Função global que retorna true se o perfil atual tem permissão de escrita na página corrente
 function devePermitirEscrita() {
     const caminho = window.location.pathname.toLowerCase();
@@ -23,6 +33,30 @@ function devePermitirEscrita() {
     }
 
     return false;
+}
+
+// Executa o callback apenas quando o Firebase Auth confirmar um utilizador autenticado
+function quandoAutenticado(callback, redirecionarParaLogin = true) {
+    const iniciarObservador = () => {
+        if (typeof firebase === 'undefined' || !firebase.auth) {
+            if (typeof callback === 'function') callback(null);
+            return;
+        }
+
+        firebase.auth().onAuthStateChanged((user) => {
+            if (user) {
+                if (typeof callback === 'function') callback(user);
+            } else if (redirecionarParaLogin) {
+                window.location.href = 'login.html';
+            }
+        });
+    };
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(iniciarObservador, 0);
+    } else {
+        window.addEventListener('DOMContentLoaded', iniciarObservador);
+    }
 }
 
 // Bloqueia inputs e botões estáticos no carregamento da página
