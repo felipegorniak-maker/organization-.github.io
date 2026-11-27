@@ -278,15 +278,9 @@
             }
         }
 
-       window.onload = () => {
-            firebase.auth().onAuthStateChanged((user) => {
-                if (user) {
-                    carregarCategorias();
-                } else {
-                    window.location.href = "login.html";
-                }
-            });
-        };
+       quandoAutenticado(() => {
+            carregarCategorias();
+        });
     </script>
 </body>
 </html>
